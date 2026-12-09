@@ -5,13 +5,14 @@ import {
   CreditCard, Banknote, TrendingUp, Package, Eye, Download,
   Filter, RefreshCw, Clock, CheckCircle, FileText
 } from "lucide-react";
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const brandGreen = "#1ABA7F";
 const brandBlue = "#225F91";
 
 // API functions
 async function fetchSales(params) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const queryParams = new URLSearchParams(params).toString();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/sales?${queryParams}`, {
     headers: { 'Authorization': `Bearer ${token}` },
@@ -21,7 +22,7 @@ async function fetchSales(params) {
 }
 
 async function exportSales(params) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const queryParams = new URLSearchParams(params).toString();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/sales/export?${queryParams}`, {
     headers: { 'Authorization': `Bearer ${token}` },

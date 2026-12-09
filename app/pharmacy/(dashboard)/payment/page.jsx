@@ -23,6 +23,7 @@ import {
   ChevronRight,
   Package,
 } from "lucide-react";
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const brandBlue = "#225F91";
 const brandGreen = "#1ABA7F";
@@ -35,7 +36,7 @@ const brandRed = "#EF4444";
 // Helper to safely get token
 function getAuthToken() {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem("pharmacyToken");
+  return getPharmacyToken();
 }
 
 // Helper to create auth headers

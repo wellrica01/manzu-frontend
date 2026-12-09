@@ -6,11 +6,35 @@ import Topbar from './dashboard/components/Topbar';
 import { Toaster } from '@/components/ui/sonner';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import NotAvailableOnWeb from './NotAvailableOnWeb';
+import { isBlockedOnWeb } from '../webAccess';
+import { IDLE_TIMEOUT_MS, clearPharmacyToken, getPharmacyToken, touchPharmacySession } from '../tokenStore';
 
 export default function PharmacyLayout({ children }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const pathname = usePathname();
+  const blocked = isBlockedOnWeb(pathname || '');
+
+  // P-17: count real activity, and sign out when the session has been idle or has run out.
+  useEffect(() => {
+    const onActivity = () => touchPharmacySession();
+    const events = ['click', 'keydown', 'pointerdown', 'touchstart'];
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
+    const timer = setInterval(() => {
+      if (!getPharmacyToken()) {
+        clearPharmacyToken();
+        window.sessionStorage.setItem('authErrorMessage', 'Your session has ended. Please sign in again.');
+        window.location.href = '/login';
+      }
+    }, Math.min(60 * 1000, IDLE_TIMEOUT_MS));
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, onActivity));
+      clearInterval(timer);
+    };
+  }, []);
 
   // Handle responsive behavior
   useEffect(() => {
@@ -69,7 +93,7 @@ export default function PharmacyLayout({ children }) {
               </div>
             }
           >
-            {children}
+            {blocked ? <NotAvailableOnWeb /> : children}
           </Suspense>
         </main>
         

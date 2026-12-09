@@ -1,6 +1,7 @@
 import { DollarSign, Clock, CheckCircle, ArrowRight, AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 function PayoutSummaryWidget() {
   const router = useRouter();
@@ -10,7 +11,7 @@ function PayoutSummaryWidget() {
   useEffect(() => {
     async function fetchSummary() {
       try {
-        const token = localStorage.getItem('pharmacyToken');
+        const token = getPharmacyToken();
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/payouts/summary`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });

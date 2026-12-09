@@ -20,6 +20,7 @@ import {
   Legend,
   Filler
 } from 'chart.js';
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 // Register ChartJS components
 ChartJS.register(
@@ -40,7 +41,7 @@ const brandBlue = "#225F91";
 
 // API Functions
 async function fetchOrders(params = {}) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const queryParams = new URLSearchParams(params).toString();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/orders?${queryParams}`, {
     headers: { 'Authorization': `Bearer ${token}` },
@@ -50,7 +51,7 @@ async function fetchOrders(params = {}) {
 }
 
 async function fetchInventory() {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/medications`, {
     headers: { 'Authorization': `Bearer ${token}` },
   });

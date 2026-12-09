@@ -6,10 +6,12 @@ import {
   Home, Package, ClipboardList, BarChart2, User, LogOut, 
   ChevronLeft, X, Pill, CreditCard 
 } from 'lucide-react';
+import { isBlockedOnWeb } from '../../../webAccess';
+import { clearPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 // Updated: Removed the hardcoded /pharmacy prefix.
 // The middleware handles the internal routing.
-const navItems = [
+const allNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: Home },
   { href: '/pos/new-sale', label: 'Point of Sale', icon: CreditCard },
   { href: '/inventory', label: 'Inventory', icon: Package },
@@ -19,6 +21,9 @@ const navItems = [
   { href: '/payment', label: 'Payment', icon: CreditCard },
   { href: '/profile', label: 'Profile', icon: User },
 ];
+
+// P-17: the web portal no longer offers Point of Sale, Analytics or Payment (they live in the mobile app).
+const navItems = allNavItems.filter((item) => !isBlockedOnWeb(item.href));
 
 export default function SidebarNav({ isCollapsed, onToggle, isMobile, isOpen, onClose }) {
   const pathname = usePathname();
@@ -39,7 +44,7 @@ export default function SidebarNav({ isCollapsed, onToggle, isMobile, isOpen, on
   const activePath = getNormalizedPath();
 
   const handleLogout = () => {
-    localStorage.removeItem('pharmacyToken');
+    clearPharmacyToken();
     // Redirects to the login page on the current host
     router.push('/login');
   };

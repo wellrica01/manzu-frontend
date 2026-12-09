@@ -4,6 +4,7 @@ import {
   Package, DollarSign, Calendar, Truck, CheckCircle, Clock,
   AlertCircle, ChevronRight, Eye, CreditCard, Home, XCircle
 } from 'lucide-react';
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const allStatusOptions = [
   { value: 'PROCESSING', label: 'Processing', color: '#3B82F6', icon: Package, forDelivery: ['courier', 'pickup'] },
@@ -188,7 +189,7 @@ export default function OrderDetailsDialog({ open, onClose, order, onStatusUpdat
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const token = localStorage.getItem('pharmacyToken');
+      const token = getPharmacyToken();
       const body = { status };
       if (status === 'CANCELLED' && cancelReason) {
         body.cancelReason = cancelReason;

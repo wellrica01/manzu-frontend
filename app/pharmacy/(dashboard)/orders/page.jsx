@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import OrderDetailsDialog from "./components/OrderDetailsDialog";
 import DataTableView from "@/components/DataTableView";
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const brandGreen = "#1ABA7F";
 const brandBlue = "#225F91";
@@ -26,7 +27,7 @@ const CANCEL_REASONS = [
 
 // API functions
 async function fetchOrders(params) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const queryParams = new URLSearchParams(params).toString();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/orders?${queryParams}`, {
     headers: { 'Authorization': `Bearer ${token}` },
@@ -36,7 +37,7 @@ async function fetchOrders(params) {
 }
 
 async function bulkUpdateOrders(orderIds, status, cancelReason = null) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/orders/bulk`, {
     method: 'PATCH',
     headers: { 
@@ -50,7 +51,7 @@ async function bulkUpdateOrders(orderIds, status, cancelReason = null) {
 }
 
 async function fetchSpecificOrder(orderId) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/orders/${orderId}`, {
     headers: { 'Authorization': `Bearer ${token}` },
   });

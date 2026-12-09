@@ -1,4 +1,8 @@
-﻿node_modules/
+node_modules/
 .next/
 *.log
-.env.local
+
+# Environment files: never commit real values. Commit .env.example (names only).
+.env
+.env.*
+!.env.example
