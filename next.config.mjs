@@ -33,6 +33,9 @@ const cspReportOnly = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    turbopack: {
+    root: import.meta.dirname,
+  },
   reactStrictMode: true,
 
   allowedDevOrigins: ['10.208.3.67'],
