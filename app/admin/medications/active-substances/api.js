@@ -1,5 +1,6 @@
+import { getAdminToken } from '@/app/admin/adminSession';
 function getAuthHeaders() {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : null;
+  const token = getAdminToken();
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),

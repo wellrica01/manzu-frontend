@@ -33,6 +33,9 @@ const cspReportOnly = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    turbopack: {
+    root: import.meta.dirname,
+  },
   reactStrictMode: true,
 
   allowedDevOrigins: ['10.208.3.67'],
@@ -62,6 +65,17 @@ const nextConfig = {
           // ✅ Allow only your site to use camera, mic, and geolocation
           { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
           { key: "Permissions-Policy", value: "geolocation=(self), microphone=(self), camera=(self)" },
+        ],
+      },
+
+      // Admin portal: never indexed, never cached by the browser or any shared cache.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: process.env.NEXT_PUBLIC_ADMIN_HOST || "admin.manzu.ng" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
 

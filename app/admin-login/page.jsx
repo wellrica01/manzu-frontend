@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Lock } from 'lucide-react';
+import { signInAdmin, takeAdminAuthMessage, dashboardPath } from '@/app/admin/adminSession';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email'),
@@ -23,18 +24,18 @@ export default function AdminLogin() {
     defaultValues: { email: '', password: '' },
   });
 
+  // Show why the person was sent back here (idle timeout, expired session).
+  useEffect(() => {
+    const message = takeAdminAuthMessage();
+    if (message) setError(message);
+  }, []);
+
   const onSubmit = async (values) => {
     try {
       setError(null);
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Login failed');
-      localStorage.setItem('adminToken', data.token);
-      router.push('/admin/dashboard');
+      await signInAdmin(values); // token stays in memory; the refresh cookie is HttpOnly
+      // Full navigation (not router.push) so the host-based rewrite resolves the destination cleanly.
+      window.location.assign(dashboardPath());
     } catch (err) {
       setError(err.message);
     }

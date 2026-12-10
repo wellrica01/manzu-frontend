@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { endAdminSession } from '../adminSession';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { 
@@ -185,6 +186,8 @@ export default function SidebarNav({ isCollapsed, onToggle, isMobile, isOpen, on
         {/* Footer */}
         <div className="p-4 border-t border-gray-200/60">
           <button
+            type="button"
+            onClick={() => endAdminSession('manual')}
             className={`flex items-center gap-3 px-4 py-3 w-full rounded-xl bg-gradient-to-r from-[#225F91] to-[#1A4971] text-white font-semibold hover:from-[#1A4971] hover:to-[#225F91] transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105 ${
               isCollapsed ? 'justify-center' : ''
             }`}
