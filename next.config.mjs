@@ -65,6 +65,17 @@ const nextConfig = {
         ],
       },
 
+      // Admin portal: never indexed, never cached by the browser or any shared cache.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: process.env.NEXT_PUBLIC_ADMIN_HOST || "admin.manzu.ng" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+
       {
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],

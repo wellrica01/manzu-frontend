@@ -1,5 +1,6 @@
+import { getAdminToken } from '@/app/admin/adminSession';
 function getAuthHeaders() {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : null;
+  const token = getAdminToken();
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -36,7 +37,7 @@ export async function createMedication(formData) {
   const res = await fetch(API_BASE, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+      Authorization: `Bearer ${getAdminToken()}`,
     },
     credentials: 'include',
     body: formData,
@@ -53,7 +54,7 @@ export async function updateMedication(id, formData) {
   const res = await fetch(`${API_BASE}/${id}`, {
     method: 'PATCH',
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+      Authorization: `Bearer ${getAdminToken()}`,
     },
     credentials: 'include',
     body: formData,

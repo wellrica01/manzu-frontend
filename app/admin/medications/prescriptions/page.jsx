@@ -1,4 +1,5 @@
 "use client";
+import { getAdminToken } from '@/app/admin/adminSession';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2, AlertTriangle, CheckCircle, ShoppingCart } from "lucide-react";
@@ -38,7 +39,7 @@ export default function PrescriptionsPage() {
       setError(null);
       try {
         const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-        const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+        const token = getAdminToken();
         const params = new URLSearchParams({
           page: pagination.page,
           limit: pagination.limit,
@@ -71,7 +72,7 @@ export default function PrescriptionsPage() {
     setDeleteLoading(true);
     try {
       const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+      const token = getAdminToken();
       const res = await fetch(`${API_BASE}/api/admin/prescriptions/${id}`, {
         method: "DELETE",
         headers: {

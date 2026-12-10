@@ -1,4 +1,5 @@
 "use client";
+import { getAdminToken } from '@/app/admin/adminSession';
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -85,7 +86,7 @@ const rejectionReasons = [
       setError(null);
       try {
         const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-        const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+        const token = getAdminToken();
         const res = await fetch(`${API_BASE}/api/admin/prescriptions/${prescriptionId}`, {
           headers: {
             "Content-Type": "application/json",
@@ -150,7 +151,7 @@ const handleQuickVerify = async (newStatus) => {
   setSaveError(null);
   try {
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+    const token = getAdminToken();
     const res = await fetch(`${API_BASE}/api/prescription/${prescriptionId}/verify`, {
       method: "PATCH",
       headers: {
@@ -182,7 +183,7 @@ const handleReject = async () => {
   setSaveError(null);
   try {
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+    const token = getAdminToken();
     const res = await fetch(`${API_BASE}/api/prescription/${prescriptionId}/verify`, {
       method: "PATCH",
       headers: {
@@ -220,7 +221,7 @@ const handleReject = async () => {
     
     try {
       const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+      const token = getAdminToken();
       
       const medicationsPayload = medications
         .filter(m => m.medicationId)
@@ -298,7 +299,7 @@ const handleConfirmDelete = async () => {
   setDeleting(true);
   try {
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+    const token = getAdminToken();
 
     if (confirmDialog.mode === "single") {
       const res = await fetch(`${API_BASE}/api/prescription/remove/${prescriptionId}/medications/${confirmDialog.medicationId}`, {

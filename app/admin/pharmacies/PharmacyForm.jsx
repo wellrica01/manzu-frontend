@@ -1,4 +1,5 @@
 "use client";
+import { getAdminToken } from '@/app/admin/adminSession';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, AlertTriangle, CheckCircle, Plus, Trash2 } from "lucide-react";
@@ -86,7 +87,7 @@ export default function PharmacyForm({ pharmacy = {}, mode = "create" }) {
       };
 
       const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+      const token = getAdminToken();
       const url =
         mode === "edit"
           ? `${API_BASE}/api/admin/pharmacies/${pharmacy.id}`
