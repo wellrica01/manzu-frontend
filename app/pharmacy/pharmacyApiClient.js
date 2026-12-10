@@ -1,4 +1,5 @@
 // lib/pharmacyApiClient.js
+import { clearPharmacyToken, getPharmacyToken, setPharmacyToken } from './tokenStore';
 import { apiRequest, APIError, setAuthErrorHandler, isAuthError } from '../../lib/apiClient';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
@@ -10,7 +11,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 function handlePharmacyAuthError(error) {
   if (typeof window !== 'undefined') {
     // Clear the expired/invalid token
-    localStorage.removeItem('pharmacyToken');
+    clearPharmacyToken();
     
     // Store a message to show on the login page
     const message = error.code === 'TOKEN_EXPIRED' 
@@ -84,7 +85,8 @@ export const pharmacyAuthAPI = {
         `${API_BASE_URL}/api/auth/register`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // P-17: tells the server this is the web portal, so the token it issues is a reduced web token.
+          headers: { 'Content-Type': 'application/json', 'X-Client': 'web' },
           body: JSON.stringify(sanitizedData),
         }
       );
@@ -130,7 +132,8 @@ export const pharmacyAuthAPI = {
         `${API_BASE_URL}/api/auth/login`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          // P-17: tells the server this is the web portal, so the token it issues is a reduced web token.
+          headers: { 'Content-Type': 'application/json', 'X-Client': 'web' },
           body: JSON.stringify(sanitizedCredentials),
         }
       );
@@ -153,7 +156,7 @@ export const pharmacyAuthAPI = {
   logout: () => {
     // Remove token from storage
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('pharmacyToken');
+      clearPharmacyToken();
       // If using cookies in the future:
       // document.cookie = 'pharmacyToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
     }
@@ -708,23 +711,13 @@ updateOrCreateInventoryItem: async (medicationId, data) => {
  * Helper function to get token from storage
  * @returns {string|null}
  */
-export const getPharmacyToken = () => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('pharmacyToken');
-};
+export { getPharmacyToken };
 
 /**
  * Helper function to set token in storage
  * @param {string} token
  */
-export const setPharmacyToken = (token) => {
-  if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem('pharmacyToken', token);
-  } else {
-    localStorage.removeItem('pharmacyToken');
-  }
-};
+export { setPharmacyToken };
 
 /**
  * Check if user is authenticated

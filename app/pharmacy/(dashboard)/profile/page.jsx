@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatOperatingHours, getOperatingHoursTextColor } from '../../../../lib/pharmacyUtils';
+import { getPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 
 const DAYS_OF_WEEK = [
@@ -19,7 +20,7 @@ const brandBlue = "#225F91";
 
 // API Functions
 async function fetchProfile() {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/profile`, {
     headers: { 'Authorization': `Bearer ${token}` },
   });
@@ -28,7 +29,7 @@ async function fetchProfile() {
 }
 
 async function updateProfile(data) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/profile`, {
     method: 'PATCH',
     headers: {
@@ -45,7 +46,7 @@ async function updateProfile(data) {
 }
 
 async function changePin(data) {
-  const token = localStorage.getItem('pharmacyToken');
+  const token = getPharmacyToken();
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/change-password`, {
     method: 'PATCH',
     headers: {
@@ -186,7 +187,7 @@ useEffect(() => {
 
 const loadOperatingHours = async () => {
   try {
-    const token = localStorage.getItem('pharmacyToken');
+    const token = getPharmacyToken();
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/operating-hours`, {
       headers: { 'Authorization': `Bearer ${token}` },
     });
@@ -253,7 +254,7 @@ const loadOperatingHours = async () => {
   const handleSaveOperatingHours = async () => {
   setSavingHours(true);
   try {
-    const token = localStorage.getItem('pharmacyToken');
+    const token = getPharmacyToken();
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/operating-hours`, {
       method: 'POST',
       headers: {
@@ -394,7 +395,7 @@ const handleLogoUpload = async () => {
     const formData = new FormData();
     formData.append('logo', logoFile);
     
-    const token = localStorage.getItem('pharmacyToken');
+    const token = getPharmacyToken();
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/profile/logo`, {
       method: 'POST',
       headers: {

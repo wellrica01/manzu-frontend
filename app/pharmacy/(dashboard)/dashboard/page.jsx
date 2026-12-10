@@ -23,8 +23,8 @@ import {
   Truck,
   ArrowRight,
 } from "lucide-react";
-import PayoutSummaryWidget from './components/PayoutSummaryWidget';
 import { pharmacyInventoryAPI } from '@/app/pharmacy/pharmacyApiClient';
+import { getPharmacyToken, clearPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const brandBlue = "#225F91";
 const brandGreen = "#1ABA7F";
@@ -110,9 +110,12 @@ function TopSellingCard({ medications }) {
               <div className="font-semibold text-sm md:text-base text-gray-900 truncate">{med.name}</div>
               <div className="text-xs text-gray-500">{med.orders} orders • {med.quantity} units</div>
             </div>
-            <div className="text-right flex-shrink-0">
-              <div className="text-base md:text-lg font-bold text-green-600">₦{med.revenue.toLocaleString()}</div>
-            </div>
+            {/* P-17: the server leaves money out of web responses, so revenue can be missing. */}
+            {typeof med.revenue === 'number' ? (
+              <div className="text-right flex-shrink-0">
+                <div className="text-base md:text-lg font-bold text-green-600">₦{med.revenue.toLocaleString()}</div>
+              </div>
+            ) : null}
           </div>
         ))}
         {medications.length === 0 && (
@@ -162,14 +165,14 @@ export default function PharmacyDashboard() {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('pharmacyToken');
+        const token = getPharmacyToken();
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/dashboard`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
         
         // Handle auth errors
         if (res.status === 401) {
-          localStorage.removeItem('pharmacyToken');
+          clearPharmacyToken();
           sessionStorage.setItem('authErrorMessage', 'Your session has expired. Please log in again.');
           window.location.href = '/login';
           return;
@@ -216,7 +219,6 @@ export default function PharmacyDashboard() {
     );
   }
 
-  const combinedRevenue = (data.revenueToday || 0) + (data.posRevenueToday || 0);
   const combinedOrders = (data.ordersToday || 0) + (data.posSalesToday || 0);
 
   return (
@@ -315,16 +317,11 @@ export default function PharmacyDashboard() {
 
       {/* Revenue Summary - Combined view */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
-        <Card className="p-4 md:p-6 rounded-lg md:rounded-2xl shadow-lg bg-gradient-to-br from-blue-50 to-green-50 border border-blue-200/50">
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <h3 className="text-base md:text-lg font-semibold text-gray-800">Total Revenue Today</h3>
-            <DollarSign className="w-5 h-5 md:w-6 md:h-6 text-blue-600" />
-          </div>
-          <div className="text-2xl md:text-3xl font-bold text-blue-600">₦{combinedRevenue.toLocaleString()}</div>
-          <div className="text-xs text-gray-500 mt-2">From {combinedOrders} total transactions</div>
+        {/* P-17: revenue and payouts moved to the mobile app. The server no longer sends money figures to the web. */}
+        <Card className="p-4 md:p-6 rounded-lg md:rounded-2xl shadow-lg bg-gradient-to-br from-blue-50 to-green-50 border border-blue-200/50 md:col-span-2">
+          <h3 className="text-base md:text-lg font-semibold text-gray-800">Revenue and payouts</h3>
+          <p className="text-sm text-gray-600 mt-2">These are now in the Manzu Pharmacy mobile app.</p>
         </Card>
-
-        <PayoutSummaryWidget />
 
         <Card className="p-4 md:p-6 rounded-lg md:rounded-2xl shadow-lg bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200/50">
           <div className="flex items-center justify-between mb-3 md:mb-4">
@@ -397,7 +394,7 @@ export default function PharmacyDashboard() {
                      </td>
                     <td className="py-4 px-3 text-gray-700">{activity.name || "Walk-in"} </td>
                     <td className="py-4 px-3 font-semibold text-green-600">
-                      ₦{activity.amount?.toLocaleString?.() ?? activity.amount}
+                      {activity.amount != null ? `₦${activity.amount?.toLocaleString?.() ?? activity.amount}` : ''}
                      </td>
                     <td className="py-4 px-3">
                       <span
@@ -492,7 +489,7 @@ export default function PharmacyDashboard() {
                     </div>
                   </div>
                   <div className="text-base font-bold text-green-600">
-                    ₦{activity.amount?.toLocaleString?.() ?? activity.amount}
+                    {activity.amount != null ? `₦${activity.amount?.toLocaleString?.() ?? activity.amount}` : ''}
                   </div>
                 </div>
               </div>

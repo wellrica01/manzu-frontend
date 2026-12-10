@@ -1,3 +1,36 @@
+// P-17: Content-Security-Policy, REPORT-ONLY first. Nothing is blocked yet: the browser logs what it
+// would have blocked (DevTools console, "Content Security Policy" messages). Review a week of that
+// on pharmacy.manzu.ng, fix or allow what is real, then rename the header below to
+// "Content-Security-Policy" to enforce it. 'unsafe-inline' and 'unsafe-eval' stay until the report is clean.
+const apiOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : '';
+  } catch {
+    return '';
+  }
+})();
+const supabaseOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : '';
+  } catch {
+    return '';
+  }
+})();
+
+const cspReportOnly = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.paystack.co https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https: ${supabaseOrigin}`.trim(),
+  "font-src 'self' data:",
+  `connect-src 'self' ${apiOrigin} ${supabaseOrigin} https://api.paystack.co https://*.ingest.sentry.io https://www.google-analytics.com https://api-js.mixpanel.com`.replace(/\s+/g, ' ').trim(),
+  "frame-src https://checkout.paystack.com https://js.paystack.co",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -27,6 +60,7 @@ const nextConfig = {
           { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "origin-when-cross-origin" },
           // ✅ Allow only your site to use camera, mic, and geolocation
+          { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
           { key: "Permissions-Policy", value: "geolocation=(self), microphone=(self), camera=(self)" },
         ],
       },

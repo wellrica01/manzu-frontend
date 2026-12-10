@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, Bell, User, Settings, ChevronDown, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { getPharmacyToken, clearPharmacyToken } from '@/app/pharmacy/tokenStore';
 
 const PENDING_STATUS = 'CONFIRMED'; // backend uses CONFIRMED for "not yet processed"
 
@@ -26,7 +27,7 @@ export default function Topbar({ onSidebarToggle, isMobile }) {
   const router = useRouter();
 
   const handleLogout = () => {
-    localStorage.removeItem('pharmacyToken');
+    clearPharmacyToken();
     router.push('/pharmacy-login');
   };
 
@@ -36,7 +37,7 @@ export default function Topbar({ onSidebarToggle, isMobile }) {
     let cancelled = false;
     async function fetchPendingOrders() {
       try {
-        const token = localStorage.getItem('pharmacyToken');
+        const token = getPharmacyToken();
         if (!token) return;
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/api/pharmacy/orders?status=${PENDING_STATUS}&limit=3`,
