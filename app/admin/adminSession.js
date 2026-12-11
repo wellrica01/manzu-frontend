@@ -38,6 +38,7 @@ export function onAdminHost() {
 }
 export const loginPath = () => (onAdminHost() ? '/login' : '/admin-login');
 export const dashboardPath = () => (onAdminHost() ? '/dashboard' : '/admin/dashboard');
+export const securityPath = () => (onAdminHost() ? '/security' : '/admin/security');
 
 /* ---------- token access ---------- */
 
@@ -142,12 +143,16 @@ export async function ensureFreshToken() {
 
 /* ---------- sign in / bootstrap / sign out ---------- */
 
-export async function signInAdmin({ email, password }) {
-  const res = await fetch(`${API_BASE}/api/admin/auth/login`, {
+async function postJson(path, body, { token, stepUpToken } = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     credentials: 'include', // so the browser accepts the refresh cookie
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: String(email).trim().toLowerCase(), password }),
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(stepUpToken ? { 'X-Step-Up': stepUpToken } : {}),
+    },
+    body: JSON.stringify(body || {}),
   });
   let data = null;
   try {
@@ -159,16 +164,68 @@ export async function signInAdmin({ email, password }) {
     const retry = res.headers.get('Retry-After');
     const err = new Error(
       res.status === 429
-        ? `Too many attempts. Try again in ${retry ? Math.ceil(Number(retry) / 60) + ' minute(s)' : 'a few minutes'}.`
-        : (data && (data.message || data.error)) || 'Login failed'
+        ? `Too many attempts. Try again in ${retry ? Math.max(1, Math.ceil(Number(retry) / 60)) + ' minute(s)' : 'a few minutes'}.`
+        : (data && (data.message || data.error)) || 'Request failed'
     );
     err.status = res.status;
+    err.code = data && data.error;
+    err.details = data && data.details;
     throw err;
   }
+  return data;
+}
+
+/**
+ * Step 1 of sign-in. Resolves to either
+ *   { mfaRequired: true, challengeToken }   -> ask for the authenticator code, then completeAdminMfa()
+ *   { admin }                               -> signed in (an account with no MFA yet, while MFA is not enforced)
+ */
+export async function signInAdmin({ email, password }) {
+  const data = await postJson('/api/admin/auth/login', { email: String(email).trim().toLowerCase(), password });
+  if (data.mfaRequired) return { mfaRequired: true, challengeToken: data.challengeToken };
   lastActivityAt = Date.now();
   setSession(data.token, data.expiresIn, data.admin);
-  return data.admin;
+  return { admin: data.admin, recoveryReviewRequired: Boolean(data.recoveryReviewRequired) };
 }
+
+/** Step 2: the six-digit code (or a recovery code). Starts the session. */
+export async function completeAdminMfa({ challengeToken, code }) {
+  const data = await postJson('/api/admin/auth/mfa', { challengeToken, code: String(code).trim() });
+  lastActivityAt = Date.now();
+  setSession(data.token, data.expiresIn, data.admin);
+  return { admin: data.admin, recoveryReviewRequired: Boolean(data.recoveryReviewRequired) };
+}
+
+/**
+ * T3 step-up: exchange a FRESH authenticator code for a five-minute token that is good for exactly
+ * one request (the method, path and body given here), then send it as the X-Step-Up header.
+ */
+export async function requestStepUp({ code, scope, method, path, body }) {
+  const data = await postJson('/api/admin/auth/step-up', { code: String(code).trim(), scope, method, path, body }, { token: getAdminToken() });
+  return data.stepUpToken;
+}
+
+/** An authenticated call to the admin sign-in security routes (password, recovery codes). */
+export async function adminAuthPost(path, body, stepUpToken) {
+  return postJson(path, body, { token: getAdminToken(), stepUpToken });
+}
+
+export async function fetchAdminSecurity() {
+  const res = await fetch(`${API_BASE}/api/admin/auth/security`, {
+    credentials: 'include',
+    headers: { Authorization: `Bearer ${getAdminToken()}` },
+  });
+  if (!res.ok) throw new Error('Could not load security settings');
+  return res.json();
+}
+
+/** Invitation / enrolment flow (public: the single-use link token in the BODY is the credential). */
+export const invitationApi = {
+  inspect: (token) => postJson('/api/admin/invitations/inspect', { token }),
+  setPassword: (token, password) => postJson('/api/admin/invitations/password', { token, password }),
+  beginMfa: (token) => postJson('/api/admin/invitations/mfa/begin', { token }),
+  complete: (token, code) => postJson('/api/admin/invitations/complete', { token, code: String(code).trim() }),
+};
 
 /** Layout calls this once. A reload loses the in-memory token, so the cookie is exchanged for a new one. */
 export async function bootstrapAdminSession() {

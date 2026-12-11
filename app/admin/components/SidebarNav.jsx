@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { 
   Home, Users, ShoppingBag, FileText, Package, LogOut, BookOpen, Layers, FlaskConical, 
   ListOrdered, Factory, Info, Heart, Pill, FlaskRound, List, BookIcon, ChevronLeft,
-  Menu, X, Bell, Search, User, Settings, ChevronDown, ChevronUp
+  Menu, X, Bell, Search, User, Settings, ChevronDown, ChevronUp, Lock
 } from 'lucide-react';
 
 const navItems = [
@@ -16,6 +16,7 @@ const navItems = [
   { href: '/admin/pharmacies', label: 'Pharmacies', icon: Package },
   { href: '/admin/orders', label: 'Orders', icon: ListOrdered },
   { href: '/admin/users', label: 'Users', icon: Users },
+  { href: '/admin/security', label: 'Security', icon: Lock },
 ];
 
 const masterDataItems = [

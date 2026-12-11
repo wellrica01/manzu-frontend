@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Lock } from 'lucide-react';
-import { signInAdmin, takeAdminAuthMessage, dashboardPath } from '@/app/admin/adminSession';
+import { signInAdmin, completeAdminMfa, takeAdminAuthMessage, dashboardPath, securityPath } from '@/app/admin/adminSession';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email'),
@@ -18,6 +18,9 @@ const loginSchema = z.object({
 
 export default function AdminLogin() {
   const [error, setError] = useState(null);
+  const [challenge, setChallenge] = useState(null); // set after a correct password when MFA is on
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   const router = useRouter();
   const form = useForm({
     resolver: zodResolver(loginSchema),
@@ -33,11 +36,39 @@ export default function AdminLogin() {
   const onSubmit = async (values) => {
     try {
       setError(null);
-      await signInAdmin(values); // token stays in memory; the refresh cookie is HttpOnly
-      // Full navigation (not router.push) so the host-based rewrite resolves the destination cleanly.
-      window.location.assign(dashboardPath());
+      const result = await signInAdmin(values); // token stays in memory; the refresh cookie is HttpOnly
+      if (result.mfaRequired) {
+        setChallenge(result.challengeToken);
+        return;
+      }
+      goAfterSignIn(result);
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  // Full navigation (not router.push) so the host-based rewrite resolves the destination cleanly.
+  // After a recovery code the person must review their recovery codes before anything else.
+  const goAfterSignIn = (result) =>
+    window.location.assign(result.recoveryReviewRequired ? `${securityPath()}?review=1` : dashboardPath());
+
+  const onSubmitCode = async (event) => {
+    event.preventDefault();
+    if (!code.trim()) return;
+    try {
+      setBusy(true);
+      setError(null);
+      goAfterSignIn(await completeAdminMfa({ challengeToken: challenge, code }));
+    } catch (err) {
+      if (err.code === 'MFA_CHALLENGE_INVALID' || err.code === 'ACCOUNT_LOCKED') {
+        // The five minutes ran out, or the account is locked: start again from the password.
+        setChallenge(null);
+        form.reset({ email: form.getValues('email'), password: '' });
+      }
+      setCode('');
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -56,6 +87,29 @@ export default function AdminLogin() {
             <p className="text-red-600 text-base font-medium">{error}</p>
           </div>
         )}
+        {challenge ? (
+          <form onSubmit={onSubmitCode} className="space-y-6" autoComplete="off">
+            <p className="text-gray-700 text-base">
+              Enter the 6-digit code from your authenticator app. If you lost your phone, enter one of your recovery codes instead.
+            </p>
+            <Input
+              autoFocus
+              inputMode="text"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="123456"
+              aria-label="Authenticator or recovery code"
+              className="h-12 rounded-2xl text-center text-xl tracking-widest"
+            />
+            <Button type="submit" disabled={busy || !code.trim()} className="w-full h-12 rounded-full bg-primary text-white">
+              {busy ? 'Checking…' : 'Verify'}
+            </Button>
+            <button type="button" className="w-full text-sm text-gray-500 underline" onClick={() => { setChallenge(null); setCode(''); setError(null); }}>
+              Back to sign in
+            </button>
+          </form>
+        ) : (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
@@ -102,6 +156,7 @@ export default function AdminLogin() {
             </Button>
           </form>
         </Form>
+        )}
       </CardContent>
     </Card>
   );

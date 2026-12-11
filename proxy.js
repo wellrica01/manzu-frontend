@@ -39,6 +39,9 @@ export function proxy(request) {
     if (path === '/admin-login' || path.startsWith('/admin-login/')) {
       return NextResponse.redirect(new URL('/login', request.url), 308);
     }
+    if (path === '/admin-accept' || path.startsWith('/admin-accept/')) {
+      return NextResponse.redirect(new URL('/accept', request.url), 308);
+    }
     if (path === '/admin' || path.startsWith('/admin/')) {
       const clean = path.replace(/^\/admin/, '') || '/dashboard';
       return NextResponse.redirect(new URL(clean + url.search, request.url), 308);
@@ -48,13 +51,15 @@ export function proxy(request) {
 
     if (path === '/') return NextResponse.rewrite(new URL('/admin/dashboard', request.url));
     if (path === '/login') return NextResponse.rewrite(new URL('/admin-login', request.url));
+    // Invitation / first-enrolment link (A-03c). Lives outside app/admin so the signed-in guard does not wrap it.
+    if (path === '/accept') return NextResponse.rewrite(new URL('/admin-accept', request.url));
     return NextResponse.rewrite(new URL(`/admin${path}`, request.url));
   }
 
   /* ---------------- pharmacy.manzu.ng (unchanged behaviour) ---------------- */
   if (host === PHARMACY_HOST) {
     // The admin portal is not served here.
-    if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/admin-login')) {
+    if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/admin-login') || path.startsWith('/admin-accept')) {
       return notFound(request);
     }
     // Handle the Root: pharmacy.manzu.ng/ -> pharmacy/dashboard
@@ -65,7 +70,7 @@ export function proxy(request) {
 
   /* ---------------- public hosts: keep the admin portal off them ---------------- */
   if (PUBLIC_HOSTS.has(host)) {
-    if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/admin-login')) {
+    if (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/admin-login') || path.startsWith('/admin-accept')) {
       return notFound(request);
     }
   }
